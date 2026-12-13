@@ -992,6 +992,82 @@ a { color: inherit; text-decoration: none; }
 .prose .toc li { margin: 4px 0; }
 .prose .toc a { border-bottom: none; }
 
+/* 見出しへジャンプしたとき sticky ヘッダーに隠れないようにする（.section と同じ考え方） */
+.prose h2, .prose h3 { scroll-margin-top: 88px; }
+
+/* ── サイド目次（src/components/SideToc.astro） ──
+   本文（.post）の位置と幅は変えず、.container 内の右の空き列に置いて追従させる。
+   語彙は既存のものだけ: ラベル上の 22px の青い短罫は .cap-rule / .toc-title と、
+   項目の ink-3 → hover/現在位置で blue は .page-index と揃える。
+   左端に hairline のレールを敷き、現在位置の区間だけ青い縦罫に替える。 */
+.side-toc { display: none; }
+
+@media (min-width: 1024px) {
+  .post-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 720px) 1fr;
+    column-gap: 48px;
+  }
+
+  .side-toc {
+    display: block;
+    position: sticky;
+    top: 96px;
+    align-self: start;
+    /* .post の上余白（88px）に合わせ、記事タイトルと頭を揃える */
+    margin-top: 88px;
+    max-height: calc(100vh - 128px);
+    overflow-y: auto;
+  }
+}
+
+.side-toc-title {
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.side-toc-title::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 1px;
+  background: var(--blue);
+  margin-bottom: 12px;
+}
+
+.side-toc ol {
+  list-style: none;
+  border-left: 1px solid var(--hairline);
+}
+
+.side-toc a {
+  display: block;
+  margin-left: -1px;
+  padding: 5px 0 5px 14px;
+  border-left: 2px solid transparent;
+  font-size: 12.5px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.side-toc-l3 a {
+  padding-left: 26px;
+  font-size: 12px;
+}
+
+.side-toc a:hover { color: var(--blue); }
+
+.side-toc a.active {
+  color: var(--blue);
+  border-left-color: var(--blue);
+  font-weight: 500;
+}
+
 /* ───────────────────────── Footer ───────────────────────── */
 
 .site-footer {

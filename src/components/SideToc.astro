@@ -1,0 +1,62 @@
+---
+import type { SideTocItem } from "../lib/sideToc";
+interface Props { items: readonly SideTocItem[]; }
+const { items } = Astro.props;
+---
+{/* 自サイト記事の右側に追従するサイド目次。リンク自体は静的 HTML で、
+    現在位置の強調だけを下の <script> が進行的拡張として行う（JS オフでも目次は使える）。 */}
+<nav class="side-toc" aria-label="この記事の目次">
+  <p class="side-toc-title">目次</p>
+  <ol>
+    {items.map((item) => (
+      <li class={`side-toc-l${item.level}`}>
+        <a href={`#${item.id}`}>{item.text}</a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<script>
+  import { findActiveIndex } from "../lib/sideToc";
+
+  // 固定ヘッダーのすぐ下あたり。見出しがここを通過したらそのセクションを読んでいるとみなす。
+  const THRESHOLD_PX = 120;
+  // 端数のスクロール量（高 DPI 環境の小数 px）で末尾判定を取りこぼさないための遊び。
+  const BOTTOM_SLACK_PX = 2;
+
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".side-toc a")];
+  const targets = links.map((a) =>
+    document.getElementById(decodeURIComponent(a.hash.slice(1)))
+  );
+
+  if (links.length && targets.every((t) => t !== null)) {
+    let current = -2;
+    let ticking = false;
+
+    const update = () => {
+      ticking = false;
+      const tops = targets.map((t) => t!.getBoundingClientRect().top);
+      const root = document.documentElement;
+      const atBottom = window.innerHeight + window.scrollY >= root.scrollHeight - BOTTOM_SLACK_PX;
+      const next = findActiveIndex(tops, THRESHOLD_PX, atBottom);
+      if (next === current) return;
+      current = next;
+      links.forEach((a, i) => {
+        const active = i === next;
+        a.classList.toggle("active", active);
+        if (active) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      });
+    };
+
+    const schedule = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update();
+  }
+</script>
